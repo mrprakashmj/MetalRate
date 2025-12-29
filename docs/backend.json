@@ -1,0 +1,178 @@
+{
+  "entities": {
+    "MetalPrice": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "MetalPrice",
+      "type": "object",
+      "description": "Represents the price of a metal (gold or silver) at a specific point in time.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the metal price record."
+        },
+        "metalType": {
+          "type": "string",
+          "description": "The type of metal (e.g., 'gold', 'silver')."
+        },
+        "price": {
+          "type": "number",
+          "description": "The price of the metal."
+        },
+        "currency": {
+          "type": "string",
+          "description": "The currency of the price (e.g., 'USD', 'INR')."
+        },
+        "unit": {
+          "type": "string",
+          "description": "The unit of measurement for the price (e.g., 'gram', 'ounce')."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "The timestamp when the price was recorded.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "metalType",
+        "price",
+        "currency",
+        "unit",
+        "timestamp"
+      ]
+    },
+    "UserAlert": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserAlert",
+      "type": "object",
+      "description": "Represents a price alert set by a user for a specific metal.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user alert."
+        },
+        "metalType": {
+          "type": "string",
+          "description": "The type of metal for the alert (e.g., 'gold', 'silver')."
+        },
+        "thresholdPrice": {
+          "type": "number",
+          "description": "The price threshold for the alert."
+        },
+        "currency": {
+          "type": "string",
+          "description": "The currency for the alert (e.g., 'USD', 'INR')."
+        },
+        "unit": {
+          "type": "string",
+          "description": "The unit of measurement for the alert (e.g., 'gram', 'ounce')."
+        },
+        "alertType": {
+          "type": "string",
+          "description": "The type of alert ('above' or 'below' threshold)."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N UserAlert)"
+        }
+      },
+      "required": [
+        "id",
+        "metalType",
+        "thresholdPrice",
+        "currency",
+        "unit",
+        "alertType",
+        "userId"
+      ]
+    },
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
+      "type": "object",
+      "description": "Represents a user's profile information and preferences.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user profile."
+        },
+        "preferredCurrency": {
+          "type": "string",
+          "description": "The user's preferred currency (e.g., 'USD', 'INR')."
+        },
+        "preferredUnit": {
+          "type": "string",
+          "description": "The user's preferred unit of measurement (e.g., 'gram', 'ounce')."
+        }
+      },
+      "required": [
+        "id",
+        "preferredCurrency",
+        "preferredUnit"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/metal_prices/{metalPriceId}",
+        "definition": {
+          "entityName": "MetalPrice",
+          "schema": {
+            "$ref": "#/backend/entities/MetalPrice"
+          },
+          "description": "Stores historical and current metal prices. No user-specific authorization; typically read-only for clients, write-only for admins.",
+          "params": [
+            {
+              "name": "metalPriceId",
+              "description": "The unique identifier for the metal price entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/alerts/{alertId}",
+        "definition": {
+          "entityName": "UserAlert",
+          "schema": {
+            "$ref": "#/backend/entities/UserAlert"
+          },
+          "description": "Stores user-specific metal price alerts. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "alertId",
+              "description": "The unique identifier for the alert."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/profile",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores user profile information and preferences.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "This Firestore structure is designed to support the MetalRate application, focusing on user authentication, metal price tracking, user preferences, and alerting functionality. The structure emphasizes security, scalability, and ease of debugging, adhering to the principles of Authorization Independence, Clarity of Intent, DBAC (Database-Based Access Control), QAPs (Rules are not Filters), and Invariants.\n\n**Authorization Independence:**\nThe structure avoids hierarchical authorization dependencies by denormalizing authorization-related data. Specifically, the `UserAlerts` subcollection stores the `userId` within each document, eliminating the need for security rules to perform `get()` operations on the parent `/users/{userId}` document. This ensures that alert creation and management are atomic and independent of the user's profile.\n\n**Clarity of Intent and DBAC:**\nPath-based ownership (`/users/{userId}/profile`) makes authorization intent explicit.  The presence of a document at a given path implies ownership and authorization to read/write.  All authorization relies on `request.auth.uid` and data stored within the database (DBAC).\n\n**QAPs (Rules are not Filters):**\nSegregation of data with different access needs ensures that list operations can be securely performed. The `/metal_prices` collection can be queried without user-specific filtering.  User-specific alerts are stored under `/users/{userId}/alerts`, enabling secure listing of a user's alerts without exposing other users' data.\n\n**Invariants:**\nThe structure supports the integrity of ownership by associating `UserAlerts` directly with the `User` document via the path `/users/{userId}/alerts/{alertId}` and storing the `userId` inside the document for redundancy and rule simplicity. Timestamps are not explicitly enforced in the schema but can be added to the `MetalPrice` schema and enforced through security rules to maintain data integrity.\n\n**Denormalization Explanation:**\nThe `UserAlerts` subcollection's documents contain the `userId`. This denormalization is CRITICAL for authorization independence. Without it, security rules would need to fetch the user's document to verify ownership before allowing access to the alert, violating the principle of atomic operations.\n\n**Security Rules Considerations:**\nSecurity rules will leverage the path-based ownership for user profiles and alerts (e.g., `match /users/{userId}/profile { allow read, write: if request.auth.uid == userId; }`). The `metal_prices` collection should have read access but restricted write access (e.g., only by authenticated admins)."
+  }
+}

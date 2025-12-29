@@ -1,0 +1,166 @@
+/**
+ * This ruleset enforces a security model for the MetalRate application with a
+ * strict separation between public data and private user-owned data.
+ *
+ * Core Philosophy:
+ * The security model is centered on user ownership. All user-specific data, such
+ * as price alerts and profiles, is isolated within a user-specific document tree.
+ * Access is granted only to the authenticated owner of that data. Public data,
+ * like metal prices, is globally readable but protected from client modification.
+ *
+ * Data Structure:
+ * - `/metal_prices/{metalPriceId}`: A top-level collection for public, read-only
+ *   metal price information.
+ * - `/users/{userId}`: A top-level collection where each document represents a
+ *   user's profile. All private data for a user is stored in subcollections
+ *   under their specific user document.
+ * - `/users/{userId}/alerts/{alertId}`: A subcollection containing the price
+ *   alerts created by and only accessible to a specific user.
+ *
+ * Key Security Decisions:
+ * - User Data Isolation: A user can only access documents under their own
+ *   `/users/{userId}` path. They cannot read, write, or even know about the
+ *   data of other users.
+ * - User Enumeration Prevention: Listing the top-level `/users` collection is
+ *   explicitly forbidden to prevent attackers from discovering all user IDs.
+ * - Read-Only Public Data: The `/metal_prices` collection is readable by anyone
+ *   (including unauthenticated users) but is not writable by clients. This
+ *   ensures data integrity, assuming prices are populated by a trusted backend
+ *   service.
+ * - No Deletion of User Profile: Users are prevented from deleting their own
+ *   root profile document to maintain data integrity for any related
+ *   subcollections.
+ *
+ * Denormalization for Authorization:
+ * To ensure fast and secure authorization, the `UserAlert` documents in the
+ * `/users/{userId}/alerts` subcollection contain a denormalized `userId` field.
+ * This allows security rules to validate ownership directly from the document
+ * itself during create and update operations, avoiding slow and costly `get()`
+* calls to parent documents.
+ *
+ * Structural Segregation:
+ * The separation of public data (`/metal_prices`) from private data
+ * (`/users/{userId}`) into distinct top-level collections is a deliberate
+ * choice. This segregation allows for simple and highly performant security rules,
+ * enabling public listing of prices while ensuring user data remains completely
+ * private and secure.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    //-------------------------------------------------------------------------
+    // Helper Functions
+    //-------------------------------------------------------------------------
+
+    /**
+     * Checks if a user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the currently authenticated user is the owner of a document
+     * based on the provided userId.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Verifies that a document exists before an update or delete operation.
+     */
+    function isExistingDoc() {
+      return resource != null;
+    }
+
+    /**
+     * Combines owner and existence checks for state-changing operations.
+     * This is the standard check for update and delete operations.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && isExistingDoc();
+    }
+
+    /**
+     * On create, validates that the new UserProfile document's 'id' field
+     * matches the user's auth UID, enforcing relational integrity.
+     */
+    function hasCorrectIdOnCreate(userId) {
+      return request.resource.data.id == userId;
+    }
+
+    /**
+     * On update, ensures the UserProfile document's 'id' field is immutable.
+     */
+    function isIdImmutable() {
+      return request.resource.data.id == resource.data.id;
+    }
+
+    /**
+     * On create, validates that the new UserAlert document's 'userId' field
+     * matches the user's auth UID, enforcing relational integrity.
+     */
+    function hasCorrectUserIdOnCreate(userId) {
+      return request.resource.data.userId == userId;
+    }
+
+    /**
+     * On update, ensures the UserAlert document's 'userId' field is immutable.
+     */
+    function isUserIdImmutable() {
+      return request.resource.data.userId == resource.data.id;
+    }
+
+
+    //-------------------------------------------------------------------------
+    // Collection Rules
+    //-------------------------------------------------------------------------
+
+    /**
+     * @description Publicly readable metal price data.
+     * @path        /metal_prices/{metalPriceId}
+     * @allow       (get) Anyone can read a specific metal price.
+     * @deny        (create) No client, authenticated or not, can create new price entries.
+     * @principle   Provides public read access but prevents client-side writes to maintain data integrity.
+     */
+    match /metal_prices/{metalPriceId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    /**
+     * @description A user's profile document. Also serves as a gatekeeper to prevent user enumeration.
+     * @path        /users/{userId}
+     * @allow       (create) A user can create their own profile document. `auth.uid: 'user_abc', path: '/users/user_abc'`.
+     * @deny        (list) A user cannot list all documents in the `/users` collection. `auth.uid: 'user_abc', path: '/users'`.
+     * @principle   Restricts access to a user's own data tree and prevents user enumeration.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && hasCorrectIdOnCreate(userId);
+      allow update: if isExistingOwner(userId) && isIdImmutable();
+      allow delete: if false;
+    }
+
+    /**
+     * @description A user's private price alerts.
+     * @path        /users/{userId}/alerts/{alertId}
+     * @allow       (create) An authenticated user can create an alert for themselves. `auth.uid: 'user_abc', path: '/users/user_abc/alerts/alert_123'`.
+     * @deny        (get) An authenticated user cannot read another user's alerts. `auth.uid: 'user_abc', path: '/users/user_xyz/alerts/alert_456'`.
+     * @principle   Enforces document ownership within a user's private subcollection.
+     */
+    match /users/{userId}/alerts/{alertId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && hasCorrectUserIdOnCreate(userId);
+      allow update: if isExistingOwner(userId) && isUserIdImmutable();
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+}
