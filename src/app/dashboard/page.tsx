@@ -12,6 +12,8 @@ import { GoldIcon } from '@/components/icons/gold-icon';
 import { SilverIcon } from '@/components/icons/silver-icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
+import { useUser } from '@/firebase';
+import { useRouter } from 'next/navigation';
 
 export default function DashboardPage() {
   const [prices, setPrices] = useState<MetalPrices | null>(null);
@@ -21,6 +23,14 @@ export default function DashboardPage() {
   const [currency, setCurrency] = useState<Currency>('USD');
   const [alerts, setAlerts] = useState<PriceAlert[]>([]);
   const { toast } = useToast();
+  const { user, isUserLoading } = useUser();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/');
+    }
+  }, [user, isUserLoading, router]);
 
   const checkAlerts = useCallback((currentPrices: { gold: number; silver: number }) => {
     alerts.forEach((alert, index) => {
@@ -74,12 +84,14 @@ export default function DashboardPage() {
 
 
   useEffect(() => {
-    setHistoricalData(getHistoricalData());
-    fetchData(); // Initial fetch
-    const interval = setInterval(fetchData, 30000); // Refresh every 30 seconds
-    return () => clearInterval(interval);
+    if(user) {
+      setHistoricalData(getHistoricalData());
+      fetchData(); // Initial fetch
+      const interval = setInterval(fetchData, 30000); // Refresh every 30 seconds
+      return () => clearInterval(interval);
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [user]);
 
   const convertedPrices = useMemo(() => {
     if (!prices) return null;
@@ -114,6 +126,10 @@ export default function DashboardPage() {
 
   const addAlert = (alert: PriceAlert) => setAlerts(prev => [...prev, alert]);
   const removeAlert = (index: number) => setAlerts(prev => prev.filter((_, i) => i !== index));
+
+  if (isUserLoading || !user) {
+    return null; // Or a loading spinner, since layout handles unauthorized access
+  }
 
   return (
     <div className="container max-w-screen-2xl py-8">

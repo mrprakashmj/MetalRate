@@ -9,7 +9,8 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/firebase';
+import { initiateEmailSignIn } from '@/firebase/non-blocking-login';
 import { Loader2 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -23,7 +24,8 @@ const loginSchema = z.object({
 type LoginFormValues = z.infer<typeof loginSchema>;
 
 export function LoginForm({ className, ...props }: LoginFormProps) {
-  const { login } = useAuth();
+  const auth = useAuth();
+  const router = useRouter();
   const [isLoading, setIsLoading] = React.useState<boolean>(false);
   const {
     register,
@@ -39,11 +41,9 @@ export function LoginForm({ className, ...props }: LoginFormProps) {
 
   async function onSubmit(data: LoginFormValues) {
     setIsLoading(true);
-    // Simulate API call
-    setTimeout(() => {
-      login(data.email);
-      setIsLoading(false);
-    }, 1000);
+    initiateEmailSignIn(auth, data.email, data.password);
+    // The onAuthStateChanged listener in FirebaseProvider will handle routing
+    // so we don't need to setIsLoading(false) or router.push here.
   }
 
   return (
