@@ -9,17 +9,18 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/firebase';
-import { initiateEmailSignUp } from '@/firebase/non-blocking-login';
 import { Loader2 } from 'lucide-react';
-import { updateProfile } from 'firebase/auth';
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 
 interface SignupFormProps extends React.HTMLAttributes<HTMLDivElement> {}
 
 const signupSchema = z.object({
-  name: z.string().min(1, { message: 'Name is required.'}),
+  name: z.string().min(1, { message: 'Name is required.' }),
   email: z.string().email({ message: 'Please enter a valid email address.' }),
-  password: z.string().min(8, { message: 'Password must be at least 8 characters.' }),
+  password: z
+    .string()
+    .min(8, { message: 'Password must be at least 8 characters.' }),
 });
 
 type SignupFormValues = z.infer<typeof signupSchema>;
@@ -39,8 +40,11 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
   async function onSubmit(data: SignupFormValues) {
     setIsLoading(true);
     try {
-      // We are not using the non-blocking version here because we need the user object to update the profile.
-      const userCredential = await auth.createUserWithEmailAndPassword(data.email, data.password);
+      const userCredential = await createUserWithEmailAndPassword(
+        auth,
+        data.email,
+        data.password
+      );
       if (userCredential.user) {
         await updateProfile(userCredential.user, {
           displayName: data.name,
@@ -49,9 +53,9 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
       // The onAuthStateChanged listener will handle the redirect.
     } catch (error: any) {
       toast({
-        variant: "destructive",
-        title: "Signup Failed",
-        description: error.message || "An unexpected error occurred.",
+        variant: 'destructive',
+        title: 'Signup Failed',
+        description: error.message || 'An unexpected error occurred.',
       });
       setIsLoading(false);
     }
@@ -112,9 +116,7 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
             )}
           </div>
           <Button disabled={isLoading}>
-            {isLoading && (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            )}
+            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Create Account
           </Button>
         </div>
