@@ -61,11 +61,11 @@ export function AlertSetter({ alerts, addAlert, removeAlert }: AlertSetterProps)
             </Select>
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="value-alert">Price (USD/oz)</Label>
+            <Label htmlFor="value-alert">Price (INR/oz)</Label>
             <Input
               id="value-alert"
               type="number"
-              placeholder="e.g., 2400"
+              placeholder="e.g., 200000"
               value={value}
               onChange={(e) => setValue(e.target.value)}
             />
@@ -83,7 +83,7 @@ export function AlertSetter({ alerts, addAlert, removeAlert }: AlertSetterProps)
                     {alerts.map((alert, index) => (
                         <li key={index} className="flex items-center justify-between rounded-md border p-3">
                            <p className="text-sm">
-                            Notify when <span className="font-semibold capitalize">{alert.metal}</span> price drops {alert.type} <span className="font-semibold">${alert.value.toFixed(2)}</span>
+                            Notify when <span className="font-semibold capitalize">{alert.metal}</span> price drops {alert.type} <span className="font-semibold">₹{alert.value.toFixed(2)}</span>
                            </p>
                             <Button variant="ghost" size="icon" onClick={() => removeAlert(index)}>
                                 <Trash2 className="h-4 w-4" />

@@ -33,7 +33,7 @@ const convertApiResponsePrompt = ai.definePrompt({
   output: {schema: ConvertApiResponseOutputSchema},
   prompt: `You are an expert financial data analyst. You will receive a JSON response from a financial API and convert it into a structured JavaScript object.
 
-  The JSON response will contain live gold and silver prices, extract the gold price from 'prices.gold_usd_oz', the silver price from 'prices.silver_usd_oz', and the 'timestamp' from the following JSON:
+  The JSON response will contain live gold and silver prices, extract the gold price from 'prices.gold_inr_oz', the silver price from 'prices.silver_inr_oz', and the 'timestamp' from the following JSON:
 
   JSON Response: {{{apiResponse}}}
   Consider that goldPrice and silverPrice should be number datatypes.

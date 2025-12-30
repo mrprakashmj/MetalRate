@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { fetchMetalPrices, getHistoricalData } from '@/lib/api';
 import type { MetalPrices, HistoricalDataPoint, Unit, Currency, PriceAlert } from '@/lib/types';
-import { OUNCE_TO_GRAM, USD_TO_INR } from '@/lib/constants';
+import { OUNCE_TO_GRAM } from '@/lib/constants';
 import { PriceCard } from '@/components/dashboard/price-card';
 import { HistoricalChart } from '@/components/dashboard/historical-chart';
 import { ConversionControls } from '@/components/dashboard/conversion-controls';
@@ -19,8 +19,8 @@ export default function DashboardPage() {
   const [prices, setPrices] = useState<MetalPrices | null>(null);
   const [historicalData, setHistoricalData] = useState<HistoricalDataPoint[]>([]);
   const [loading, setLoading] = useState(true);
-  const [unit, setUnit] = useState<Unit>('ounce');
-  const [currency, setCurrency] = useState<Currency>('USD');
+  const [unit, setUnit] = useState<Unit>('gram');
+  const [currency, setCurrency] = useState<Currency>('INR');
   const [alerts, setAlerts] = useState<PriceAlert[]>([]);
   const { toast } = useToast();
   const { user, isUserLoading } = useUser();
@@ -45,7 +45,7 @@ export default function DashboardPage() {
       if (triggered) {
         toast({
           title: "Price Alert Triggered!",
-          description: `Gold price has ${alert.type === 'above' ? 'risen above' : 'dropped below'} your target of $${alert.value.toFixed(2)}. Current price: $${currentPrice.toFixed(2)}.`,
+          description: `Gold price has ${alert.type === 'above' ? 'risen above' : 'dropped below'} your target of ₹${alert.value.toFixed(2)}. Current price: ₹${currentPrice.toFixed(2)}.`,
         });
         // Remove the triggered alert
         setAlerts(prev => prev.filter((_, i) => i !== index));
@@ -101,17 +101,17 @@ export default function DashboardPage() {
 
     const convert = (price: number) => {
       let convertedPrice = price;
+       if (currency === 'USD') {
+        convertedPrice /= 83.50; // INR to USD
+      }
       if (unit === 'gram') {
         convertedPrice /= OUNCE_TO_GRAM;
-      }
-      if (currency === 'INR') {
-        convertedPrice *= USD_TO_INR;
       }
       return convertedPrice;
     };
 
     const format = (price: number) => {
-      return new Intl.NumberFormat('en-US', {
+      return new Intl.NumberFormat('en-IN', {
         style: 'currency',
         currency: currency,
         minimumFractionDigits: 2,
@@ -149,12 +149,14 @@ export default function DashboardPage() {
               price={convertedPrices.goldPrice} 
               change={convertedPrices.goldChange} 
               icon={<GoldIcon className="h-6 w-6" />}
+              currency={currency}
             />
             <PriceCard 
               metalName="Silver" 
               price={convertedPrices.silverPrice} 
               change={convertedPrices.silverChange}
               icon={<SilverIcon className="h-6 w-6" />}
+              currency={currency}
             />
           </>
         )}

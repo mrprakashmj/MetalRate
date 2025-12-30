@@ -25,7 +25,7 @@ export function HistoricalChart({ data }: HistoricalChartProps) {
     <Card className="col-span-full">
       <CardHeader>
         <CardTitle>Historical Prices (Last 30 Days)</CardTitle>
-        <CardDescription>Price trend for Gold and Silver in USD/ounce.</CardDescription>
+        <CardDescription>Price trend for Gold and Silver in INR/ounce.</CardDescription>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig} className="h-[400px] w-full">
@@ -44,8 +44,8 @@ export function HistoricalChart({ data }: HistoricalChartProps) {
               tickLine={false}
               axisLine={false}
               tickMargin={8}
-              tickFormatter={(value) => `$${value}`}
-              domain={['dataMin - 100', 'dataMax + 100']}
+              tickFormatter={(value) => `₹${value}`}
+              domain={['dataMin - 10000', 'dataMax + 10000']}
             />
              <YAxis
               yAxisId="right"
@@ -53,8 +53,8 @@ export function HistoricalChart({ data }: HistoricalChartProps) {
               tickLine={false}
               axisLine={false}
               tickMargin={8}
-              tickFormatter={(value) => `$${value}`}
-              domain={['dataMin - 5', 'dataMax + 5']}
+              tickFormatter={(value) => `₹${value}`}
+              domain={['dataMin - 500', 'dataMax + 500']}
             />
             <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="line" />} />
             <defs>

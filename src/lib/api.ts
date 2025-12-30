@@ -2,21 +2,22 @@
 
 import { convertApiResponse } from '@/ai/flows/convert-api-response';
 import type { HistoricalDataPoint } from './types';
+import { USD_TO_INR } from './constants';
 
 // This function simulates fetching real-time prices and uses the AI flow to parse them.
 export const fetchMetalPrices = async () => {
-    // Generate slightly randomized prices for a dynamic feel
-    const newGoldPrice = 2345.67 + (Math.random() - 0.5) * 20;
-    const newSilverPrice = 28.12 + (Math.random() - 0.5) * 1;
+    // Generate slightly randomized prices for a dynamic feel, based in INR
+    const newGoldPrice = (2345.67 + (Math.random() - 0.5) * 20) * USD_TO_INR;
+    const newSilverPrice = (28.12 + (Math.random() - 0.5) * 1) * USD_TO_INR;
 
-    // Simulate a raw JSON response from a third-party API
+    // Simulate a raw JSON response from a third-party API with INR prices
     const mockApiResponse = JSON.stringify({
         "timestamp": new Date().toISOString(),
         "prices": {
-          "gold_usd_oz": newGoldPrice,
-          "silver_usd_oz": newSilverPrice
+          "gold_inr_oz": newGoldPrice,
+          "silver_inr_oz": newSilverPrice
         },
-        "source": "simulated-financial-data-provider"
+        "source": "simulated-financial-data-provider-inr"
     });
 
     try {
@@ -38,8 +39,8 @@ export const fetchMetalPrices = async () => {
 export const getHistoricalData = async (): Promise<HistoricalDataPoint[]> => {
   return new Promise((resolve) => {
     const data: HistoricalDataPoint[] = [];
-    let goldPrice = 2100;
-    let silverPrice = 24;
+    let goldPrice = 2100 * USD_TO_INR;
+    let silverPrice = 24 * USD_TO_INR;
     const today = new Date();
 
     for (let i = 29; i >= 0; i--) {
@@ -47,8 +48,8 @@ export const getHistoricalData = async (): Promise<HistoricalDataPoint[]> => {
       date.setDate(date.getDate() - i);
       
       // Add some noise to simulate price fluctuations
-      goldPrice += (Math.random() - 0.48) * 25;
-      silverPrice += (Math.random() - 0.48) * 0.75;
+      goldPrice += (Math.random() - 0.48) * 25 * USD_TO_INR;
+      silverPrice += (Math.random() - 0.48) * 0.75 * USD_TO_INR;
 
       data.push({
         date: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),

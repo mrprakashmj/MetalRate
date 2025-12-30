@@ -1,17 +1,22 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Currency } from "@/lib/types";
 
 interface PriceCardProps {
   metalName: string;
   price: string;
   change: number;
   icon: React.ReactNode;
+  currency: Currency;
 }
 
-export function PriceCard({ metalName, price, change, icon }: PriceCardProps) {
+export function PriceCard({ metalName, price, change, icon, currency }: PriceCardProps) {
   const isPositive = change >= 0;
-  const changePercentage = (change / (parseFloat(price.replace(/[^0-9.-]+/g,"")) - change)) * 100;
+  const currentPriceNumeric = parseFloat(price.replace(/[^0-9.-]+/g,""));
+  // Avoid division by zero if price is zero
+  const changePercentage = currentPriceNumeric - change !== 0 ? (change / (currentPriceNumeric - change)) * 100 : 0;
+  const changePrefix = currency === 'INR' ? '₹' : '$';
 
   return (
     <Card>
@@ -33,7 +38,7 @@ export function PriceCard({ metalName, price, change, icon }: PriceCardProps) {
             ) : (
               <ArrowDownRight className="h-4 w-4" />
             )}
-            {change.toFixed(2)} ({changePercentage.toFixed(2)}%)
+            {changePrefix}{change.toFixed(2)} ({changePercentage.toFixed(2)}%)
           </span>
           <span className="ml-2">from last fetch</span>
         </div>
