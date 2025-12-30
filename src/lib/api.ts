@@ -36,24 +36,26 @@ export const fetchMetalPrices = async () => {
 
 // This function generates a static set of historical data for charts
 export const getHistoricalData = async (): Promise<HistoricalDataPoint[]> => {
-  const data: HistoricalDataPoint[] = [];
-  let goldPrice = 2100;
-  let silverPrice = 24;
-  const today = new Date();
+  return new Promise((resolve) => {
+    const data: HistoricalDataPoint[] = [];
+    let goldPrice = 2100;
+    let silverPrice = 24;
+    const today = new Date();
 
-  for (let i = 29; i >= 0; i--) {
-    const date = new Date(today);
-    date.setDate(date.getDate() - i);
-    
-    // Add some noise to simulate price fluctuations
-    goldPrice += (Math.random() - 0.48) * 25;
-    silverPrice += (Math.random() - 0.48) * 0.75;
+    for (let i = 29; i >= 0; i--) {
+      const date = new Date(today);
+      date.setDate(date.getDate() - i);
+      
+      // Add some noise to simulate price fluctuations
+      goldPrice += (Math.random() - 0.48) * 25;
+      silverPrice += (Math.random() - 0.48) * 0.75;
 
-    data.push({
-      date: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-      gold: parseFloat(goldPrice.toFixed(2)),
-      silver: parseFloat(silverPrice.toFixed(2)),
-    });
-  }
-  return data;
+      data.push({
+        date: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        gold: parseFloat(goldPrice.toFixed(2)),
+        silver: parseFloat(silverPrice.toFixed(2)),
+      });
+    }
+    resolve(data);
+  });
 };
