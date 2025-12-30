@@ -35,7 +35,7 @@ export const fetchMetalPrices = async () => {
 };
 
 // This function generates a static set of historical data for charts
-export const getHistoricalData = (): HistoricalDataPoint[] => {
+export const getHistoricalData = async (): Promise<HistoricalDataPoint[]> => {
   const data: HistoricalDataPoint[] = [];
   let goldPrice = 2100;
   let silverPrice = 24;
