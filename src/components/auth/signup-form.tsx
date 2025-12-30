@@ -12,6 +12,7 @@ import { useAuth } from '@/firebase';
 import { Loader2 } from 'lucide-react';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
 
 interface SignupFormProps extends React.HTMLAttributes<HTMLDivElement> {}
 
@@ -28,6 +29,7 @@ type SignupFormValues = z.infer<typeof signupSchema>;
 export function SignupForm({ className, ...props }: SignupFormProps) {
   const auth = useAuth();
   const { toast } = useToast();
+  const router = useRouter();
   const [isLoading, setIsLoading] = React.useState<boolean>(false);
   const {
     register,
@@ -50,7 +52,8 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
           displayName: data.name,
         });
       }
-      // The onAuthStateChanged listener will handle the redirect.
+      // Redirect to dashboard immediately after successful signup and profile update.
+      router.push('/dashboard');
     } catch (error: any) {
       toast({
         variant: 'destructive',
