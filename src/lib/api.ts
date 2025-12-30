@@ -1,33 +1,17 @@
 'use server';
 
-import { convertApiResponse } from '@/ai/flows/convert-api-response';
 import type { HistoricalDataPoint } from './types';
 import { USD_TO_INR } from './constants';
+import dummyPrices from './dummy-prices.json';
 
 // This function simulates fetching real-time prices and uses the AI flow to parse them.
 export const fetchMetalPrices = async () => {
-    // Generate slightly randomized prices for a dynamic feel, based in INR
-    const newGoldPrice = (2345.67 + (Math.random() - 0.5) * 20) * USD_TO_INR;
-    const newSilverPrice = (28.12 + (Math.random() - 0.5) * 1) * USD_TO_INR;
-
-    // Simulate a raw JSON response from a third-party API with INR prices
-    const mockApiResponse = JSON.stringify({
-        "timestamp": new Date().toISOString(),
-        "prices": {
-          "gold_inr_oz": newGoldPrice,
-          "silver_inr_oz": newSilverPrice
-        },
-        "source": "simulated-financial-data-provider-inr"
-    });
-
     try {
-        // Use the Genkit AI flow to convert the raw response into a structured object
-        const convertedData = await convertApiResponse({ apiResponse: mockApiResponse });
-        
+        // Using local dummy data instead of a simulated API call
         return {
-            gold: convertedData.goldPrice,
-            silver: convertedData.silverPrice,
-            timestamp: convertedData.timestamp
+            gold: dummyPrices.gold,
+            silver: dummyPrices.silver,
+            timestamp: dummyPrices.timestamp
         };
     } catch (error) {
         console.error("Failed to fetch or convert metal prices:", error);
